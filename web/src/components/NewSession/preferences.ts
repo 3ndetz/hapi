@@ -2,6 +2,7 @@ import {
     CREATABLE_AGENT_FLAVORS,
     getPermissionModesForFlavor,
     resolveHapiYoloPermissionMode,
+    usesSharedPermissionModeState,
     type AgentFlavor,
     type PermissionMode
 } from '@hapi/protocol'
@@ -18,15 +19,16 @@ import {
     type LaunchEffort,
     type NewSessionServiceTier
 } from './types'
-import { LEGACY_YOLO_BRIDGE_AGENTS, usesSharedPermissionModeState } from '@/lib/codexFamilyPermissionAgents'
+
+export const LEGACY_YOLO_BRIDGE_AGENTS: readonly AgentFlavor[] = ['codex', 'claude', 'cursor', 'agy']
 
 const AGENT_STORAGE_KEY = 'hapi:newSession:agent'
 const YOLO_STORAGE_KEY = 'hapi:newSession:yolo'
 const LAUNCH_SETTINGS_STORAGE_PREFIX = 'hapi:newSession:launchSettings:v1'
 
 export type PreferredLaunchSettings = {
-    model: string
-    cursorSelectedBase: string
+    model?: string
+    cursorSelectedBase?: string
     effort: LaunchEffort
     modelReasoningEffort: CodexReasoningEffort
     serviceTier?: NewSessionServiceTier
@@ -139,7 +141,7 @@ export function loadPreferredLaunchSettings(
             return null
         }
         const parsed = JSON.parse(raw) as Partial<PreferredLaunchSettings>
-        if (!parsed || typeof parsed !== 'object' || typeof parsed.model !== 'string') {
+        if (!parsed || typeof parsed !== 'object' || (parsed.model !== undefined && typeof parsed.model !== 'string')) {
             return null
         }
         const permissionMode = typeof parsed.permissionMode === 'string'
@@ -148,10 +150,9 @@ export function loadPreferredLaunchSettings(
                 : 'default'
             : undefined
         return {
-            model: parsed.model,
-            cursorSelectedBase: typeof parsed.cursorSelectedBase === 'string'
-                ? parsed.cursorSelectedBase
-                : 'auto',
+            ...(typeof parsed.model === 'string' ? { model: parsed.model } : {}),
+            ...(typeof parsed.cursorSelectedBase === 'string'
+                ? { cursorSelectedBase: parsed.cursorSelectedBase } : {}),
             effort: typeof parsed.effort === 'string' ? parsed.effort : 'auto',
             modelReasoningEffort: typeof parsed.modelReasoningEffort === 'string'
                 ? parsed.modelReasoningEffort
@@ -193,7 +194,7 @@ export function resolvePreferredLaunchSettings(
     preferred: PreferredLaunchSettings | null,
     legacyYolo: boolean | null = false,
     hubPermissionMode?: PermissionMode
-): PreferredLaunchSettings {
+): PreferredLaunchSettings & { model: string; cursorSelectedBase: string } {
     const preferredModel = preferred?.model ?? 'auto'
     const staticModelValues = MODEL_OPTIONS[agent].map((option) => option.value)
     // Kimi's catalog is dynamic (machine discovery); validating a saved alias

@@ -47,6 +47,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
                 <I18nProvider>
                     <ToastProvider>
                         <SessionChat
+                            cachedTailFirstFrame={false}
                             api={api}
                             session={session}
                             messages={[]}

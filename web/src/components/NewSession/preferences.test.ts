@@ -114,7 +114,6 @@ describe('NewSession preferences', () => {
 
         expect(loadPreferredLaunchSettings('machine-1', 'codex')).toEqual({
             model: 'gpt-5.6-sol',
-            cursorSelectedBase: 'auto',
             effort: 'auto',
             modelReasoningEffort: 'default'
         })
